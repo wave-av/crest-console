@@ -1,5 +1,5 @@
 // moq-player.js — WAVE Crest browser MoQ player (spine step E5.5).
-// Subscribes to a track on the live relay over WebSocket (draft-18), reassembles the H.264 access
+// Subscribes to a track on the live relay over WebSocket (draft-20), reassembles the H.264 access
 // units the publisher (E5.4) sent one-per-object, and decodes them with WebCodecs VideoDecoder to a
 // <canvas>. This closes the cloud preview loop: device → relay → any browser, anywhere.
 //

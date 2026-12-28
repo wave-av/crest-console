@@ -1,7 +1,7 @@
 {
   "name": "@wave/crest-console",
   "version": "0.1.0",
-  "description": "WAVE Crest — open browser MoQ (draft-ietf-moq-transport-18) console + player. Preview any Crest ingest in a browser.",
+  "description": "WAVE Crest — open browser MoQ (draft-ietf-moq-transport-20) console + player. Preview any Crest ingest in a browser.",
   "license": "Apache-2.0",
   "type": "module",
   "private": false,

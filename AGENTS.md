@@ -3,7 +3,7 @@
 
 ## CONTENTS
 
-WAVE Crest — open MoQ console — WAVE Crest — open browser MoQ (draft-ietf-moq-transport-18) console + player. Preview any Crest ingest in a browser.
+WAVE Crest — open MoQ console — WAVE Crest — open browser MoQ (draft-ietf-moq-transport-20) console + player. Preview any Crest ingest in a browser.
 
 Top-level directories: console, scripts.
 

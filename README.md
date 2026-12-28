@@ -1,13 +1,13 @@
 # WAVE Crest — open MoQ console
 
 A standalone, dependency-free **browser MoQ player + console** for the open
-[Media over QUIC](https://datatracker.ietf.org/wg/moq/about/) transport (draft-ietf-moq-transport-18).
+[Media over QUIC](https://datatracker.ietf.org/wg/moq/about/) transport (draft-ietf-moq-transport-20).
 Subscribe to a live WAVE Crest track and decode H.264 in the browser via WebCodecs — no build step, no
 framework, no server of its own.
 
 ## What this is
 
-- `console/moq-wire-browser.js` — a pure-`Uint8Array` port of the MoQ draft-18 wire codec.
+- `console/moq-wire-browser.js` — a pure-`Uint8Array` port of the MoQ draft-20 wire codec.
 - `console/moq-player.js` — WebSocket subscribe → H.264 Annex-B reassembly → WebCodecs decode → canvas.
 - `console/session.js` + `console/index.html` — a minimal console that opens a Crest ingest session and
   launches the viewer.
