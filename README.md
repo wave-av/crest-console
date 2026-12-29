@@ -1,13 +1,13 @@
 # WAVE Crest — open MoQ console
 
 A standalone, dependency-free **browser MoQ player + console** for the open
-[Media over QUIC](https://datatracker.ietf.org/wg/moq/about/) transport (draft-ietf-moq-transport-18).
+[Media over QUIC](https://datatracker.ietf.org/wg/moq/about/) transport (draft-ietf-moq-transport-20).
 Subscribe to a live WAVE Crest track and decode H.264 in the browser via WebCodecs — no build step, no
 framework, no server of its own.
 
 ## What this is
 
-- `console/moq-wire-browser.js` — a pure-`Uint8Array` port of the MoQ draft-18 wire codec.
+- `console/moq-wire-browser.js` — a pure-`Uint8Array` port of the MoQ draft-20 wire codec.
 - `console/moq-player.js` — WebSocket subscribe → H.264 Annex-B reassembly → WebCodecs decode → canvas.
 - `console/session.js` + `console/index.html` — a minimal console that opens a Crest ingest session and
   launches the viewer.
@@ -18,6 +18,10 @@ framework, no server of its own.
 npm run serve      # or: python3 -m http.server 8080 --directory console
 # open http://localhost:8080/  — pass ?relay=wss://… &ns=… &track=… to view a track
 ```
+
+The live WAVE relay needs a join token. Enter a WAVE API key with the scope `moq:read` and press Watch: the player then
+gets a token from the gateway. The key never goes to a relay named in `?relay=`. "Open session" sends it to the server that
+hosts this page, which must pass `/api/v1/` on to the gateway. The local server above does not.
 
 ## The open-core boundary
 

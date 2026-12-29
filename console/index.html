@@ -24,13 +24,16 @@
   </style>
 </head>
 <body>
-  <header><b>WAVE</b> Crest · live console <span style="opacity:.6">(H.264 over MoQ draft-18 · WebCodecs)</span></header>
+  <header><b>WAVE</b> Crest · live console <span style="opacity:.6">(H.264 over MoQ draft-20 · WebCodecs)</span></header>
   <main>
     <div>
       <div id="status">idle</div>
       <canvas id="view" width="640" height="360"></canvas>
-      <p class="hint">Viewer reads <code>?ns=&amp;track=&amp;relay=</code> from the URL. Open a session (right) to
+      <p class="hint">Viewer reads <code>?ns=&amp;track=&amp;relay=</code> from the URL. Enter an API key with the scope
+        <code>moq:read</code> and press Watch, because the live relay needs a join token. Or open a session (right) to
         mint a namespace, point <code>crest-publish</code> at its <code>publishPath</code>, then this viewer plays it.
+        The device needs its own join token (scope <code>moq:write</code>). Share the address of a session with care:
+        its name also lets a WAVE key with that scope publish to it.
         H.264 decode requires Chrome (proprietary codecs).</p>
     </div>
     <div>
@@ -38,6 +41,7 @@
         <h2>Open ingest session</h2>
         <input id="key" type="password" placeholder="WAVE API key (Bearer)" autocomplete="off" />
         <button id="open" type="button">Open session</button>
+        <button id="watch" type="button">Watch</button>
         <p class="hint">POSTs <code>/api/v1/crest/session</code> through the gateway. The response names the
           MoQ <code>namespace</code>/<code>track</code> to publish + subscribe.</p>
         <pre id="session">{}</pre>

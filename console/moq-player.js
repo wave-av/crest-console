@@ -1,5 +1,5 @@
 // moq-player.js — WAVE Crest browser MoQ player (spine step E5.5).
-// Subscribes to a track on the live relay over WebSocket (draft-18), reassembles the H.264 access
+// Subscribes to a track on the live relay over WebSocket (draft-20), reassembles the H.264 access
 // units the publisher (E5.4) sent one-per-object, and decodes them with WebCodecs VideoDecoder to a
 // <canvas>. This closes the cloud preview loop: device → relay → any browser, anywhere.
 //
@@ -11,12 +11,12 @@ import {
 } from "./moq-wire-browser.js";
 
 const q = new URLSearchParams(location.search);
-const RELAY = q.get("relay") || "wss://moq.wave.online";
-const NS = q.get("ns") || "crest-demo";
-const TRACK = q.get("track") || "v";
+const LIVE_RELAY = "wss://moq.wave.online";
+const GATEWAY = "https://api.wave.online";
+const NAME = /^[a-z0-9-]{1,64}$/; // the gateway gives out tokens only for names of this form
 
 const stats = (window.__crestStats = {
-  relay: RELAY, ns: NS, track: TRACK,
+  relay: q.get("relay") || LIVE_RELAY, ns: q.get("ns") || "crest-demo", track: q.get("track") || "v",
   connected: false, subscribed: false, objects: 0, keyframes: 0, configured: false,
   decodedFrames: 0, codec: null, width: 0, height: 0, lastError: null,
 });
@@ -121,10 +121,51 @@ function handleAu(au) {
   }
 }
 
-function start() {
-  setStatus(`connecting ${RELAY} …`);
-  const url = `${RELAY}/v1/subscribe/${encodeURIComponent(NS)}/${encodeURIComponent(TRACK)}`;
+// The live relay lets a viewer in only with a join token. The gateway gives one out for a WAVE API key with the scope
+// moq:read. It is valid for two minutes and only for this track. Any other relay gets neither the key nor a token.
+async function relayUrl({ relay, ns, track }) {
+  if (relay !== LIVE_RELAY) return `${relay}/v1/subscribe/${encodeURIComponent(ns)}/${encodeURIComponent(track)}`;
+  if (!NAME.test(ns) || !NAME.test(track)) throw new Error("ns and track may hold only a-z, 0-9 and -, up to 64 characters");
+  const key = document.getElementById("key")?.value.trim();
+  if (!key) throw new Error("enter your WAVE API key, then press Watch");
+  const res = await fetch(`${GATEWAY}/v1/moq/subscribe/${ns}/${track}`, {
+    headers: { authorization: `Bearer ${key}` }, redirect: "error",
+  });
+  if (!res.ok) throw new Error(`the gateway gave no join token (HTTP ${res.status})`);
+  const { relayWsUrl, joinToken } = await res.json();
+  if (!joinToken || !String(relayWsUrl).startsWith(`${LIVE_RELAY}/`)) throw new Error("the gateway's answer holds no join token");
+  return `${relayWsUrl}?join=${encodeURIComponent(joinToken)}`;
+}
+
+let socket = null;
+let attempt = 0;
+
+async function watch(target) {
+  const mine = ++attempt;
+  socket?.close();
+  socket = null;
+  if (decoder && decoder.state !== "closed") decoder.close();
+  decoder = null;
+  Object.assign(stats, target, {
+    connected: false, subscribed: false, objects: 0, keyframes: 0, configured: false,
+    decodedFrames: 0, codec: null, width: 0, height: 0, lastError: null,
+  });
+  setStatus(`connecting ${stats.relay} …`);
+  render();
+  try {
+    const url = await relayUrl(stats);
+    if (mine === attempt) connect(url); // otherwise a newer request took over
+  } catch (e) {
+    if (mine !== attempt) return;
+    stats.lastError = String(e?.message || e);
+    setStatus(stats.lastError);
+    render();
+  }
+}
+
+function connect(url) {
   const ws = new WebSocket(url);
+  socket = ws;
   ws.binaryType = "arraybuffer";
 
   const waiters = new Map(); // control type -> resolve
@@ -137,6 +178,7 @@ function start() {
   const sendControl = (bytes) => ws.send(tagFrame(WS_KIND.CONTROL, bytes));
 
   ws.addEventListener("message", (ev) => {
+    if (ws !== socket) return;
     const bytes = new Uint8Array(ev.data);
     let f;
     try { f = untagFrame(bytes); } catch { return; }
@@ -157,25 +199,31 @@ function start() {
   });
 
   ws.addEventListener("open", async () => {
+    if (ws !== socket) return;
     stats.connected = true;
     setStatus("handshaking …");
     try {
       sendControl(encodeSetup({ role: MOQ_ROLE.SUBSCRIBER, maxSubscriptions: 0n }));
       await waitControl(MOQ_MSG.SETUP);
-      sendControl(encodeSubscribe({ requestId: 1n, trackNamespace: [NS], trackName: TRACK }));
+      sendControl(encodeSubscribe({ requestId: 1n, trackNamespace: [stats.ns], trackName: stats.track }));
       await waitControl(MOQ_MSG.SUBSCRIBE_OK);
       stats.subscribed = true;
-      setStatus(`subscribed ns=${NS} track=${TRACK} — waiting for keyframe`);
+      setStatus(`subscribed ns=${stats.ns} track=${stats.track} — waiting for keyframe`);
       render();
     } catch (e) {
+      if (ws !== socket) return;
       stats.lastError = String(e?.message || e);
       setStatus(`handshake failed: ${stats.lastError}`);
       render();
     }
   });
-  ws.addEventListener("error", () => { stats.lastError = stats.lastError || "ws error"; setStatus("ws error"); render(); });
-  ws.addEventListener("close", () => { setStatus("closed"); render(); });
+  ws.addEventListener("error", () => {
+    if (ws !== socket) return;
+    stats.lastError = stats.lastError || "ws error"; setStatus("ws error"); render();
+  });
+  ws.addEventListener("close", () => { if (ws === socket) { setStatus("closed"); render(); } });
 }
 
-render();
-start();
+document.getElementById("watch")?.addEventListener("click", () => watch({}));
+document.addEventListener("crest-session", (e) => watch(e.detail));
+watch({});

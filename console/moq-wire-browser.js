@@ -1,8 +1,9 @@
-// moq-wire-browser.js — browser port of the draft-ietf-moq-transport-18 wire codec.
+// moq-wire-browser.js — browser port of the draft-ietf-moq-transport-20 wire codec.
 // Ported VERBATIM in behaviour from WAVE's own MoQ wire codec (itself vendored from the
 // live relay's the relay codec); node:buffer stripped, Uint8Array/DataView + global TextEncoder used so
 // it runs in a browser. Guaranteed wire-compatible with wss://moq.wave.online. Do not hand-diverge —
-// resync from the relay codec if the relay's codec changes (freshness: draft-18, verified 2026-07-05).
+// resync from the relay codec if the relay's codec changes (freshness: draft-20, relay 4e88630f,
+// verified 2026-12-28). A codec from another draft fails silently: the relay sends no error.
 
 export const MOQ_MSG = {
   SETUP: 12032, GOAWAY: 16, SUBSCRIBE: 3, SUBSCRIBE_OK: 4, REQUEST_ERROR: 5,
@@ -81,6 +82,7 @@ export function encodeSetup(m) {
 }
 export function encodeSubscribe(m) {
   const w = new Writer().varint(m.requestId).tuple(m.trackNamespace).strLP(m.trackName);
+  w.varint(0); // Number of Parameters: always present since draft-20, 0 = no filter
   return frameControl(MOQ_MSG.SUBSCRIBE, w.bytes());
 }
 export function tagFrame(kind, body) {
@@ -92,6 +94,9 @@ export function untagFrame(bytes) {
 }
 export function decodeObject(bytes) {
   const r = new Reader(bytes);
+  // Type Flags (draft-20). Refuse what the relay refuses: undefined bits, and STATUS with END_OF_GROUP.
+  const type = r.varintNum();
+  if (type > 0x2f || (type & 0x10) !== 0 || (type & 0x22) === 0x22) throw new RangeError("undefined object type 0x" + type.toString(16));
   const trackAlias = r.varint();
   const groupId = r.varint();
   const objectId = r.varint();
