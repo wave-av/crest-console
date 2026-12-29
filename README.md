@@ -19,6 +19,9 @@ npm run serve      # or: python3 -m http.server 8080 --directory console
 # open http://localhost:8080/  — pass ?relay=wss://… &ns=… &track=… to view a track
 ```
 
+The live WAVE relay needs a join token. Enter a WAVE API key with the scope `moq:read` and press Watch: the player then
+gets a token from the gateway. The key goes only to the gateway, never to a relay named in `?relay=`.
+
 ## The open-core boundary
 
 This is the **open client on-ramp**. The managed WAVE network — gateway auth, metering, the relay, and
