@@ -20,7 +20,8 @@ npm run serve      # or: python3 -m http.server 8080 --directory console
 ```
 
 The live WAVE relay needs a join token. Enter a WAVE API key with the scope `moq:read` and press Watch: the player then
-gets a token from the gateway. The key goes only to the gateway, never to a relay named in `?relay=`.
+gets a token from the gateway. The key never goes to a relay named in `?relay=`. "Open session" sends it to the server that
+hosts this page, which must pass `/api/v1/` on to the gateway. The local server above does not.
 
 ## The open-core boundary
 
